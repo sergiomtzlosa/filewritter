@@ -1,0 +1,7 @@
+name: filewritter
+version: 0.2
+license: MIT
+summary: Persist LaTeX macro values to external files and recover them
+author: Package author
+topic: macros, file I/O
+upload: true

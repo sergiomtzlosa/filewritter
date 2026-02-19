@@ -1,0 +1,10 @@
+% filewritter.ins
+% Installer script for filewritter.dtx using docstrip
+\input docstrip.tex
+\preamble
+This file extracts the package files from filewritter.dtx.
+\endpreamble
+\keepsilent
+\askforoverwritefalse
+\generate{\file{filewritter.sty}{\from{filewritter.dtx}{package}}}
+\endbatchfile

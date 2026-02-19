@@ -1,0 +1,58 @@
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{filewritter}
+\lstset{basicstyle=\ttfamily\small,breaklines=true}
+\begin{document}
+\title{filewritter — user manual}
+\author{Package author}
+\date{2026/02/19}
+\maketitle
+
+\section{Overview}
+The \textsf{filewritter} package provides commands to persist LaTeX macro
+values to external files and recover them later. The package uses external
+shell commands to append content to files, so compilation requires enabling
+shell-escape (\texttt{-shell-escape}).
+
+\section{Commands}
+\begin{itemize}
+  \item \texttt{\WriteVariable{<file>}{<name>}{<value>}} — append a macro definition to \texttt{<file>}.
+  \item \texttt{\RecoverVariables{<file>}} — input the file to recover definitions.
+  \item \texttt{\DeleteFileWritter{<file>}} — remove the generated file.
+  \item \texttt{\CheckFileExists{<file>}{<then>}{<else>}} — test file existence.
+\end{itemize}
+
+\section{Example}
+The file \texttt{test.tex} in the package root is a self-contained example
+that exercises every command:
+\begin{lstlisting}
+% 1. Write variables (directories created automatically)
+\WriteVariable{generated/data.tex}{myName}{Alice}
+\WriteVariable{generated/data.tex}{myCity}{Wonderland}
+\WriteVariable{generated/subdir/deep.tex}{deepVar}{DeepValue}
+
+% 2. Check the file exists before recovering
+\CheckFileExists{generated/data.tex}
+  {File exists -- good.}
+  {File not found -- something went wrong.}
+
+% 3. Recover (input) the written definitions
+\RecoverVariables{generated/data.tex}
+\RecoverVariables{generated/subdir/deep.tex}
+
+% 4. Delete a generated file when no longer needed
+\DeleteFileWritter{generated/data.tex}
+
+% 5. Confirm deletion
+\CheckFileExists{generated/data.tex}
+  {Still exists.}
+  {Deleted successfully.}
+\end{lstlisting}
+
+\section{Building}
+Build the example and manual using the provided Makefile or build script. Both
+enable \texttt{-shell-escape} where required.
+
+\end{document}

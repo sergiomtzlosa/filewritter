@@ -1,0 +1,81 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{filewritter}
+
+\begin{document}
+
+% ============================================================
+%  filewritter --- complete example
+%  Demonstrates every public command:
+%    \WriteVariable, \RecoverVariables,
+%    \CheckFileExists, \DeleteFileWritter
+% ============================================================
+
+\section{WriteVariable}
+Writing three variables to two different files
+(directories are created automatically if they do not exist):
+
+\def\filepathone{generated/data.tex}
+\def\filepathtwo{generated/subdir/deep.tex}
+
+\WriteVariable{\filepathone}{myName}{Alice}
+\WriteVariable{\filepathone}{myCity}{Wonderland}
+\WriteVariable{\filepathtwo}{deepVar}{DeepValue}
+% Numeric value via \the\year
+\gdef\currentYearValue{\the\year}
+\WriteVariable{\filepathone}{buildYear}{\currentYearValue}
+
+Variables have been appended to the files above.
+
+% ============================================================
+\section{CheckFileExists (before recovery)}
+% ============================================================
+Testing \texttt{\textbackslash CheckFileExists} immediately after writing:
+
+\CheckFileExists{\filepathone}
+  {\texttt{generated/data.tex} \textbf{exists} --- ready to recover.}
+  {\texttt{generated/data.tex} does \textbf{not} exist --- something went wrong.}
+
+\CheckFileExists{\filepathtwo}
+  {\texttt{generated/subdir/deep.tex} \textbf{exists} --- ready to recover.}
+  {\texttt{generated/subdir/deep.tex} does \textbf{not} exist --- something went wrong.}
+
+% ============================================================
+\section{RecoverVariables}
+% ============================================================
+Inputting the generated files to restore macro definitions:
+
+\def\recoverpathone{generated/data.tex}
+\def\recoverpathtwo{generated/subdir/deep.tex}
+\RecoverVariables{\recoverpathone}
+\RecoverVariables{\recoverpathtwo}
+
+Recovered values:
+\begin{itemize}
+  \item \texttt{\textbackslash myName}   : \ifcsdef{myName}  {\csuse{myName}}  {UNDEFINED}
+  \item \texttt{\textbackslash myCity}   : \ifcsdef{myCity}  {\csuse{myCity}}  {UNDEFINED}
+  \item \texttt{\textbackslash buildYear}: \ifcsdef{buildYear}{\csuse{buildYear}}{UNDEFINED}
+  \item \texttt{\textbackslash deepVar}  : \ifcsdef{deepVar} {\csuse{deepVar}} {UNDEFINED}
+\end{itemize}
+
+% ============================================================
+\section{DeleteFileWritter}
+% ============================================================
+Deleting \texttt{generated/data.tex}:
+
+\DeleteFileWritter{\filepathone}
+
+% ============================================================
+\section{CheckFileExists (after deletion)}
+% ============================================================
+Verifying that \texttt{generated/data.tex} is gone:
+
+\CheckFileExists{\filepathone}
+  {\texttt{generated/data.tex} \textbf{still exists} --- deletion may have failed.}
+  {\texttt{generated/data.tex} does \textbf{not} exist --- deleted successfully.}
+
+\CheckFileExists{\filepathtwo}
+  {\texttt{generated/subdir/deep.tex} \textbf{still exists} (was not deleted).}
+  {\texttt{generated/subdir/deep.tex} does \textbf{not} exist.}
+
+\end{document}

@@ -1,0 +1,138 @@
+%%
+%% This is file `filewritter.sty',
+%% generated with the docstrip utility.
+%%
+%% The original source files were:
+%%
+%% filewritter.dtx  (with options: `package')
+%% This file extracts the package files from filewritter.dtx.
+\RequirePackage{expl3}
+\ProvidesExplPackage{filewritter}{2026/02/19}{0.2}{Write variables to file}
+
+\RequirePackage{xparse}
+\RequirePackage{etoolbox}
+
+\msg_new:nnn { filewritter } { shell-escape-required }
+  { Shell~escape~feature~is~required~for~this~package.~Please~compile~with~--shell-escape. }
+
+\sys_if_shell_unrestricted:F
+  {
+    \msg_error:nn { filewritter } { shell-escape-required }
+  }
+
+\iow_new:N \g_filewritter_stream_iow
+
+\tl_new:N \l_filewritter_path_tl
+\tl_new:N \l_filewritter_name_tl
+\tl_new:N \l_filewritter_value_tl
+\tl_new:N \l_filewritter_dir_tl
+
+\cs_generate_variant:Nn \sys_shell_now:n { x }
+\cs_generate_variant:Nn \seq_set_split:Nnn { Nnx }
+
+\cs_new_protected:Npn \filewritter_write_variable:nnn #1 #2 #3
+  {
+    % Fully expand all arguments into dedicated token-list variables
+    \tl_set:Nx \l_filewritter_path_tl  { #1 }
+    \tl_set:Nx \l_filewritter_name_tl  { #2 }
+    \tl_set:Nx \l_filewritter_value_tl { #3 }
+
+    \str_if_eq:VnTF \c_sys_platform_str { windows }
+      {
+        % Windows: split path on '/' to extract directory part
+        \seq_set_split:Nnx \l_tmpa_seq { / } { \l_filewritter_path_tl }
+        \seq_pop_right:NN  \l_tmpa_seq \l_tmpa_tl   % drop filename
+        \seq_if_empty:NF \l_tmpa_seq
+          {
+            \tl_set:Nx \l_filewritter_dir_tl { \seq_use:Nn \l_tmpa_seq { / } }
+            \tl_replace_all:Nnn \l_filewritter_dir_tl { / } { \c_backslash_str }
+            \sys_shell_now:x
+              {
+                if~not~exist~" \tl_use:N \l_filewritter_dir_tl "~
+                mkdir~" \tl_use:N \l_filewritter_dir_tl "
+              }
+          }
+
+        % Write line to temp file
+        \iow_open:Nn \g_filewritter_stream_iow { filewritter_temp.dat }
+        \iow_now:Nx  \g_filewritter_stream_iow
+          { \string\csdef { \l_filewritter_name_tl } { \l_filewritter_value_tl } }
+        \iow_close:N \g_filewritter_stream_iow
+
+        % Append to target file
+        \sys_shell_now:x
+          { type~filewritter_temp.dat~>>~" \tl_use:N \l_filewritter_path_tl " }
+
+        % Remove temp file
+        \sys_shell_now:n { del~filewritter_temp.dat }
+      }
+      {
+        % Unix / macOS branch
+        \sys_shell_now:x
+          { mkdir~-p~"$(dirname~" \tl_use:N \l_filewritter_path_tl ")" }
+
+        \iow_open:Nn \g_filewritter_stream_iow { filewritter_temp.dat }
+        \iow_now:Nx  \g_filewritter_stream_iow
+          { \string\csdef { \l_filewritter_name_tl } { \l_filewritter_value_tl } }
+        \iow_close:N \g_filewritter_stream_iow
+
+        \sys_shell_now:x
+          { cat~filewritter_temp.dat~>>~" \tl_use:N \l_filewritter_path_tl " }
+        \sys_shell_now:n { rm~filewritter_temp.dat }
+      }
+  }
+
+\cs_new_protected:Npn \filewritter_delete_file:n #1
+  {
+    \tl_set:Nx \l_filewritter_path_tl { #1 }
+    \str_if_eq:VnTF \c_sys_platform_str { windows }
+      { \sys_shell_now:x { del~" \tl_use:N \l_filewritter_path_tl " } }
+      { \sys_shell_now:x { rm~-f~" \tl_use:N \l_filewritter_path_tl " } }
+  }
+
+\NewDocumentCommand \WriteVariable { m m m }
+  {
+    \filewritter_write_variable:nnn { #1 } { #2 } { #3 }
+  }
+
+\NewDocumentCommand \DeleteFileWritter { m }
+  {
+    \filewritter_delete_file:n { #1 }
+  }
+
+\cs_new_protected:Npn \filewritter_if_file_exist:nnn #1 #2 #3
+  {
+    \tl_set:Nx \l_filewritter_path_tl { #1 }
+    \file_if_exist:nTF { \l_filewritter_path_tl }
+      { #2 }
+      { #3 }
+  }
+
+\NewDocumentCommand \CheckFileExists { m +m +m }
+  {
+    \filewritter_if_file_exist:nnn { #1 } { #2 } { #3 }
+  }
+
+\NewDocumentCommand \RecoverVariables { m }
+  {
+    % Expand the argument (may be a \def'd macro like \recoverpathone)
+    \tl_set:Nx \l_filewritter_path_tl { #1 }
+    \file_if_exist:nTF { \l_filewritter_path_tl }
+      {
+        % Bake the filename into tokens before \input sees it,
+        % preventing \input's \@ifnextchar from misfiring on expl3 tokens.
+        \use:e { \exp_not:n { \input } { \tl_use:N \l_filewritter_path_tl } }
+      }
+      {
+        \msg_warning:nnx { filewritter } { file-not-found }
+          { \l_filewritter_path_tl }
+      }
+  }
+
+\cs_generate_variant:Nn \msg_warning:nnn { nnx }
+
+\msg_new:nnn { filewritter } { file-not-found }
+  { File~'#1'~not~found.~Cannot~recover~variables.~(Maybe~run~compilation~again?) }
+\endinput
+%%
+%% End of file `filewritter.sty'.
